@@ -50,8 +50,8 @@ int main() {
         SDL_Delay(10);
     }
 
-    for (int i = 0; i < streamCount; i++) {
-        closeStream(&streams[i]);
+    for (auto& stream : streams) {
+        closeStream(&stream);
     }
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);

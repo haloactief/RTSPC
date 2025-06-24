@@ -1,10 +1,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "stream.h"
+#include <vector>
 
 #include <SDL3/SDL.h>
-
-#define MAX_STREAMS 6
 
 int main() {
     SDL_Init(SDL_INIT_VIDEO);
@@ -12,18 +11,12 @@ int main() {
     SDL_Window *window = SDL_CreateWindow("RTSP Client", 1280, 720, 0);
     SDL_Renderer *renderer = SDL_CreateRenderer(window, NULL);
 
-    const char *urls[MAX_STREAMS] = {
-        "rtsp://192.168.0.208:8554/stream"
-    };
-
-    Stream streams[MAX_STREAMS];
+    std::vector<Stream> streams;
     int streamCount = 0;
 
-    for(int i = 0; i < MAX_STREAMS && urls[i]; i++) {
-        if(!initStream(&streams[i], urls[i], renderer)) {
-            streamCount++;
-        }
-    }
+    Stream stream;
+    initStream(&stream, "rtsp://192.168.0.207:8554/stream", renderer);
+    streams.push_back(stream);
 
     SDL_Event e;
     bool running = true;
@@ -42,15 +35,15 @@ int main() {
         SDL_SetRenderDrawColor(renderer, 0x00, 0x00, 0x00, 0x00);
         SDL_RenderClear(renderer);
 
-        for (int i = 0; i < streamCount; i++) {
+        for(auto& stream : streams) {
             SDL_FRect dst = {
                 5,
                 5,
-                (float)streams[i].width,
-                (float)streams[i].height
+                (float)stream.width,
+                (float)stream.height
             };
 
-            renderStream(&streams[i], renderer, &dst);
+            renderStream(&stream, renderer, &dst);
         }
 
         SDL_RenderPresent(renderer);

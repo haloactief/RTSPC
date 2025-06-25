@@ -8,14 +8,34 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
 
 add_subdirectory(extern/SDL)
 
-include_directories(${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/extern/ffmpeg/include)
+include_directories(
+    ${CMAKE_SOURCE_DIR}/include
+    ${CMAKE_SOURCE_DIR}/extern/ffmpeg/include
+    ${CMAKE_SOURCE_DIR}/extern/imgui/
+    ${CMAKE_SOURCE_DIR}/extern/imgui/backends
+)
 link_directories(${CMAKE_SOURCE_DIR}/extern/ffmpeg/lib)
 
 add_executable(${PROJECT_NAME}
     src/main.cpp
     src/stream.cpp
+    extern/imgui/imgui.cpp
+    extern/imgui/imgui_widgets.cpp
+    extern/imgui/imgui_tables.cpp
+    extern/imgui/imgui_draw.cpp
+    extern/imgui/imgui_demo.cpp
+    extern/imgui/backends/imgui_impl_sdl3.cpp
+    extern/imgui/backends/imgui_impl_sdlrenderer3.cpp
 )
 
-target_sources(${PROJECT_NAME} PUBLIC src/main.cpp src/stream.cpp)
+target_sources(${PROJECT_NAME} PUBLIC
+    src/main.cpp 
+    src/stream.cpp
+    extern/imgui/imgui.cpp
+    extern/imgui/imgui_widgets.cpp
+    extern/imgui/imgui_tables.cpp
+    extern/imgui/imgui_draw.cpp
+    extern/imgui/imgui_demo.cpp
+)
 
 target_link_libraries(${PROJECT_NAME} PUBLIC SDL3::SDL3 avformat avcodec avutil avdevice swscale)

@@ -9,6 +9,8 @@
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_sdlrenderer3.h>
 
+static std::vector<StreamInitTask> tasks;
+
 int main() {
     SDL_Init(SDL_INIT_VIDEO);
 
@@ -18,9 +20,7 @@ int main() {
 
     std::vector<Stream> streams;
 
-    Stream stream;
-    // initStream(&stream, "rtsp://192.168.0.185:8554/stream", renderer);
-    // streams.push_back(stream);
+    int streamCount = -1;
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
@@ -70,16 +70,41 @@ int main() {
 
             if (ImGui::Button("Add", ImVec2(120, 0)))
             { 
-                initStream(&stream, url, renderer);
-                streams.push_back(stream);
+                tasks.emplace_back();
+                StreamInitTask& task = tasks.back();
+                task.url = url;
+                task.thread = std::thread([&task, renderer, &streamCount]() {
+                    task.success = (initStream(&task.stream, task.url.c_str(), renderer, &streamCount) == 0);
+                    task.finished = true;
+                });
+                // if(!initStream(&stream, url, renderer, &streamCount))
+                    // streams.emplace_back(std::move(stream));
+
                 ImGui::CloseCurrentPopup(); 
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancel", ImVec2(120, 0))) { ImGui::CloseCurrentPopup(); }
+            if (ImGui::Button("Cancel", ImVec2(120, 0)))
+                ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
         }
 
         ImGui::End();
+
+        for(int i = 0; i < tasks.size();) {
+            StreamInitTask& task = tasks[i];
+            if(task.finished) {
+                task.thread.join();
+                if(task.success) {
+                    streams.emplace_back(std::move(task.stream));
+                } else {
+                    fprintf(stderr, "Failed to initialize stream: %s\n", task.url.c_str());
+                }
+                tasks.erase(tasks.begin() + i);
+            } else {
+                ++i;
+            }
+
+        }
 
         ImGui::Render();
         SDL_SetRenderScale(renderer, io.DisplayFramebufferScale.x, io.DisplayFramebufferScale.y);
@@ -87,11 +112,12 @@ int main() {
         SDL_RenderClear(renderer);
 
         for(auto& stream : streams) {
+            // printf("%.2f\n", (float)stream.count);
             SDL_FRect dst = {
-                5,
-                5,
-                800,
-                600
+                stream.count == 0 ? 5.0f : stream.count <= 3 ? (float)stream.width * stream.count : stream.count == 4 ? 5.0f : (float)stream.width * (stream.count - (stream.count - 1)),
+                stream.count > 3 ? (float)stream.height + 65.0f: 65.0f,
+                300.0f,
+                250.0f
             };
 
             renderStream(&stream, renderer, &dst);
@@ -102,9 +128,8 @@ int main() {
         SDL_Delay(10);
     }
 
-    for (auto& stream : streams) {
+    for (auto& stream : streams)
         closeStream(&stream);
-    }
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();

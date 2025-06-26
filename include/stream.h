@@ -2,6 +2,8 @@
 #define stream_h_
 
 #include <SDL3/SDL.h>
+#include <string>
+#include <thread>
 
 extern "C" {
     #include <libavcodec/avcodec.h>
@@ -22,9 +24,18 @@ typedef struct {
     uint8_t *buffer;
     int videoIndex, width, height;
     SDL_Texture *texture;
+    int count;
 } Stream;
 
-int initStream(Stream *stream, const char *url, SDL_Renderer *renderer);
+typedef struct {
+    std::string url;
+    bool finished = false;
+    bool success = false;
+    Stream stream;
+    std::thread thread;
+} StreamInitTask;
+
+int initStream(Stream *stream, const char *url, SDL_Renderer *renderer, int *count);
 void closeStream(Stream *stream);
 int decodeFrame(Stream *stream);
 void renderStream(Stream *stream, SDL_Renderer *renderer, const SDL_FRect *dst);

@@ -1,8 +1,9 @@
 #include "stream.h"
 
-int initStream(Stream *stream, const char *url, SDL_Renderer *renderer, int *count) {
+int initStream(Stream *stream, const char *url, const char *name, SDL_Renderer *renderer, int *count) {
     memset(stream, 0, sizeof(Stream));
     strncpy(stream->url, url, sizeof(stream->url) - 1);
+    strncpy(stream->name, name, sizeof(stream->name) - 1);
     stream->pcFormat = avformat_alloc_context();
 
     AVDictionary *options = NULL;
@@ -23,7 +24,7 @@ int initStream(Stream *stream, const char *url, SDL_Renderer *renderer, int *cou
     }
     if(stream->videoIndex == -1) {fprintf(stderr, "No video stream found in %s\n", url); return EXIT_FAILURE; }
     *count += 1;
-    stream->count = *count;
+    stream->id= *count;
 
     const AVCodec *pCodec = avcodec_find_decoder(stream->pcFormat->streams[stream->videoIndex]->codecpar->codec_id);
     stream->pcCodec = avcodec_alloc_context3(pCodec);
@@ -56,14 +57,14 @@ int initStream(Stream *stream, const char *url, SDL_Renderer *renderer, int *cou
 
 void closeStream(Stream *stream) {
     if (!stream) return;
-    if (stream->texture) SDL_DestroyTexture(stream->texture); stream->texture = NULL;
-    if (stream->buffer) av_free(stream->buffer); stream->buffer = NULL;
-    if (stream->pFrame) av_frame_free(&stream->pFrame); stream->pFrame = NULL;
-    if (stream->pFrameRGB) av_frame_free(&stream->pFrameRGB); stream->pFrameRGB = NULL;
-    if (stream->pkt) av_packet_free(&stream->pkt); stream->pkt = NULL;
-    if (stream->pcSws) sws_freeContext(stream->pcSws); stream->pcSws = NULL;
-    if (stream->pcCodec) avcodec_free_context(&stream->pcCodec); stream->pcCodec = NULL;
-    if (stream->pcFormat) avformat_close_input(&stream->pcFormat); stream->pcFormat = NULL;
+    if (stream->texture) SDL_DestroyTexture(stream->texture);
+    if (stream->buffer) av_free(stream->buffer);
+    if (stream->pFrame) av_frame_free(&stream->pFrame);
+    if (stream->pFrameRGB) av_frame_free(&stream->pFrameRGB);
+    if (stream->pkt) av_packet_free(&stream->pkt);
+    if (stream->pcSws) sws_freeContext(stream->pcSws);
+    if (stream->pcCodec) avcodec_free_context(&stream->pcCodec);
+    if (stream->pcFormat) avformat_close_input(&stream->pcFormat);
 }
 
 int decodeFrame(Stream *stream) {

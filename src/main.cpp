@@ -52,34 +52,39 @@ int main() {
             }
         }
 
+        static int selected = 0;
+        static int removeSelected = 0;
+
         ImGui_ImplSDLRenderer3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
+
+        // ImGui::ShowDemoWindow();
 
         ImGui::Begin("RTSP Controls", __null, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
 
         ImGui::SetWindowPos(ImVec2(5, 5));
 
-        if (ImGui::Button("Add RTSP connection"))
+        if(ImGui::Button("Add RTSP connection"))
             ImGui::OpenPopup("Add RTSP connection");
 
-        if (ImGui::BeginPopupModal("Add RTSP connection", NULL, ImGuiWindowFlags_AlwaysAutoResize))
+        if(ImGui::BeginPopupModal("Add RTSP connection", NULL, ImGuiWindowFlags_AlwaysAutoResize))
         {
+            static char name[64] = "defaultName";
             static char url[128] = "";
-            ImGui::InputTextWithHint("RTSP Address", "Enter RTSP address", url, 50, 0);
+            ImGui::InputTextWithHint("Connection name", "Enter connection name", name, 64, 0);
+            ImGui::InputTextWithHint("RTSP Address", "Enter RTSP address", url, 128, 0);
 
             if (ImGui::Button("Add", ImVec2(120, 0)))
             { 
                 tasks.emplace_back();
                 StreamInitTask& task = tasks.back();
+                task.streamName = name;
                 task.url = url;
                 task.thread = std::thread([&task, renderer, &streamCount]() {
-                    task.success = (initStream(&task.stream, task.url.c_str(), renderer, &streamCount) == 0);
+                    task.success = (initStream(&task.stream, task.url.c_str(), task.streamName.c_str(), renderer, &streamCount) == 0);
                     task.finished = true;
                 });
-                // if(!initStream(&stream, url, renderer, &streamCount))
-                    // streams.emplace_back(std::move(stream));
-
                 ImGui::CloseCurrentPopup(); 
             }
             ImGui::SameLine();
@@ -88,6 +93,46 @@ int main() {
             ImGui::EndPopup();
         }
 
+        ImGui::SameLine();
+
+        if(ImGui::Button("Remove RTSP connection"))
+            ImGui::OpenPopup("Remove RTSP connection");
+
+        if(ImGui::BeginPopupModal("Remove RTSP connection", NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
+            if (ImGui::TreeNode("RTSP Connections"))
+            {
+                for(int i = 0; i < streams.size(); i++) {
+                    if(ImGui::Selectable(streams[i].name, removeSelected == i))
+                        removeSelected = streams[i].id;
+                }
+                ImGui::TreePop();
+            }
+
+            if (ImGui::Button("Remove", ImVec2(120, 0)))
+            { 
+                for(int i = 0; i < streams.size(); i++)
+                    if(removeSelected == streams[i].id)
+                        streams.erase(streams.begin() + i);
+                ImGui::CloseCurrentPopup(); 
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel", ImVec2(120, 0)))
+                ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
+
+        ImGui::End();
+
+        ImGui::Begin("Camera Selection", __null, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
+        ImGui::SetWindowPos(ImVec2(340, 5));
+        if (ImGui::TreeNode("RTSP Connections"))
+        {
+            for(int i = 0; i < streams.size(); i++) {
+                if(ImGui::Selectable(streams[i].name, selected == i))
+                    selected = streams[i].id;
+            }
+            ImGui::TreePop();
+        }
         ImGui::End();
 
         for(int i = 0; i < tasks.size();) {
@@ -103,26 +148,28 @@ int main() {
             } else {
                 ++i;
             }
-
         }
 
-        ImGui::Render();
         SDL_SetRenderScale(renderer, io.DisplayFramebufferScale.x, io.DisplayFramebufferScale.y);
         SDL_SetRenderDrawColorFloat(renderer, clearColor.x, clearColor.y, clearColor.z, clearColor.w);
         SDL_RenderClear(renderer);
 
         for(auto& stream : streams) {
             // printf("%.2f\n", (float)stream.count);
+            printf("%s", stream.name);
             SDL_FRect dst = {
-                stream.count == 0 ? 5.0f : stream.count <= 3 ? (float)stream.width * stream.count : stream.count == 4 ? 5.0f : (float)stream.width * (stream.count - (stream.count - 1)),
-                stream.count > 3 ? (float)stream.height + 65.0f: 65.0f,
-                300.0f,
-                250.0f
+                5.0f,
+                65.0f,
+                1270.0f,
+                720.0f - 65.0f / .90f
             };
 
-            renderStream(&stream, renderer, &dst);
+            if(stream.id == selected)
+                renderStream(&stream, renderer, &dst);
         }
 
+
+        ImGui::Render();
         ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer);
         SDL_RenderPresent(renderer);
         SDL_Delay(10);

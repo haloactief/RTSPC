@@ -14,6 +14,7 @@ extern "C" {
 }
 
 typedef struct {
+    char name[64];
     char url[128];
     AVFormatContext *pcFormat;
     AVCodecContext *pcCodec;
@@ -24,10 +25,11 @@ typedef struct {
     uint8_t *buffer;
     int videoIndex, width, height;
     SDL_Texture *texture;
-    int count;
+    int id;
 } Stream;
 
 typedef struct {
+    std::string streamName;
     std::string url;
     bool finished = false;
     bool success = false;
@@ -35,7 +37,7 @@ typedef struct {
     std::thread thread;
 } StreamInitTask;
 
-int initStream(Stream *stream, const char *url, SDL_Renderer *renderer, int *count);
+int initStream(Stream *stream, const char *url, const char *name, SDL_Renderer *renderer, int *count);
 void closeStream(Stream *stream);
 int decodeFrame(Stream *stream);
 void renderStream(Stream *stream, SDL_Renderer *renderer, const SDL_FRect *dst);

@@ -16,7 +16,7 @@ include_directories(
 )
 link_directories(${CMAKE_SOURCE_DIR}/extern/ffmpeg/lib)
 
-add_executable(${PROJECT_NAME}
+add_executable(${PROJECT_NAME} WIN32
     src/main.cpp
     src/stream.cpp
     extern/imgui/imgui.cpp
